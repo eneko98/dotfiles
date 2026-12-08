@@ -86,3 +86,7 @@ source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 # Sourced last on purpose: this one wraps the ZLE widgets that the plugins
 # above install.
 source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# ~/.local/bin: where the Claude Code CLI installs itself. Only the
+# interactive shell gets it; Hyprland binds still call scripts by full path.
+export PATH="$HOME/.local/bin:$PATH"
