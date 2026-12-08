@@ -204,14 +204,16 @@ KITTY = [
     ("cursor", "teal"),  # the one element there is always exactly one of
     ("cursor_text_color", "bg0"),
     ("url_color", "teal"),  # links are the other "this is the live thing"
-    ("selection_background", "bg2"),  # a surface, so it adds no fourth meaning
-    ("selection_foreground", "fg0"),
-    # The tab bar, which only shows with more than one tab: gold marks the
-    # active one, same meaning as the active window border.
-    ("tab_bar_background", "bg1"),
-    ("active_tab_background", "gold"),
-    ("active_tab_foreground", "bg0"),
-    ("inactive_tab_background", "bg1"),
+    # v2 (C5): a selection is a state, so it takes the accent container and
+    # its own text -- the same pair as the active workspace chip in the bar.
+    ("selection_background", "accentContainer"),
+    ("selection_foreground", "onAccentContainer"),
+    # The tab bar, which only shows with more than one tab: the active tab is
+    # the accent container, the rest sit on the bar's surface (s1).
+    ("tab_bar_background", "s1"),
+    ("active_tab_background", "accentContainer"),
+    ("active_tab_foreground", "onAccentContainer"),
+    ("inactive_tab_background", "s1"),
     ("inactive_tab_foreground", "fg1"),
 ]
 
@@ -221,15 +223,18 @@ KITTY = [
 # information, gold marks what you typed, and teal marks the row you are about to
 # run -- the same "the thing you are acting on right now" teal means elsewhere.
 FUZZEL = [
-    ("background", "bg0", "f2"),
+    # v2 (C5): the popup surface (s3) at the panel region's solved alpha.
+    ("background", "s3", "panel"),
     ("text", "fg1", None),
     ("input", "fg0", None),
     ("prompt", "gold", None),
     ("placeholder", "fg2", None),
     ("match", "gold", None),
-    ("selection", "bg2", None),
-    ("selection-text", "teal", None),
-    ("selection-match", "bright_cyan", None),
+    # the row about to run is a state: accent container + its text, and the
+    # matched letters stay accent (5.3:1 on the container, measured)
+    ("selection", "accentContainer", None),
+    ("selection-text", "onAccentContainer", None),
+    ("selection-match", "gold", None),
     ("counter", "fg2", None),
     ("border", "fg2", "bf"),
 ]
@@ -290,10 +295,12 @@ def parse_palette(path: Path) -> tuple[dict[str, str], dict[str, str], dict[str,
     return roles, ansi, stats
 
 
-def kitty_conf(roles: dict[str, str], ansi: dict[str, str]) -> str:
+def kitty_conf(roles: dict[str, str], ansi: dict[str, str],
+               derived: dict) -> str:
     lines = [GENERATED, ""]
+    colours = {**roles, **derived}
     for option, role in KITTY:
-        lines.append(f"{option} {roles[role]}")
+        lines.append(f"{option} {colours[role]}")
     lines.append("")
     for index, name in enumerate(ANSI_ORDER):
         lines.append(f"{'color' + str(index):<7} {ansi[name]}")
@@ -309,12 +316,17 @@ def zsh_theme(roles: dict[str, str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def fuzzel_conf(roles: dict[str, str], ansi: dict[str, str]) -> str:
+def fuzzel_conf(roles: dict[str, str], ansi: dict[str, str],
+                derived: dict) -> str:
     lines = [GENERATED, ""]
     lines.append("[colors]")
+    colours = {**roles, **derived}
     for option, name, alpha in FUZZEL:
-        # a name may be a role (gold) or an ANSI slot (bright_cyan)
-        lines.append(f"{option}={(roles.get(name) or ansi[name]).lstrip('#')}{alpha or 'ff'}")
+        # a name may be a role (gold), a derived role (s3) or an ANSI slot;
+        # an alpha may be a literal byte or a region whose alpha was solved
+        if alpha == "panel":
+            alpha = f"{round(derived['alphaPanel'] * 255):02x}"
+        lines.append(f"{option}={(colours.get(name) or ansi[name]).lstrip('#')}{alpha or 'ff'}")
     lines.append("")
     lines.append("[main]")
     lines.append("# The generated icon theme: GTK and Qt get the same value.")
@@ -430,9 +442,16 @@ def mako_theme(roles: dict[str, str], _ansi: dict[str, str]) -> str:
 # each import a generated copy of this and write their own rules. These are the
 # names those rules refer to. GTK4 needs the same file at its own path.
 CSS_NAMES = ("bg0", "bg1", "bg2", "fg0", "fg1", "fg2", "gold", "teal", "red")
+# v2 (C5): the derived roles the stylesheets use, under CSS-friendly names.
+CSS_DERIVED = (
+    ("s1", "s1"), ("s2", "s2"), ("s3", "s3"), ("control", "control"),
+    ("accent_container", "accentContainer"),
+    ("on_accent_container", "onAccentContainer"),
+)
 
 
-def css_palette(roles: dict[str, str], _ansi: dict[str, str], where: str) -> str:
+def css_palette(roles: dict[str, str], _ansi: dict[str, str], where: str,
+                derived: dict) -> str:
     # CSS comments are /* */, not #. The shared GENERATED header would be a parse
     # error, and GTK throws away the whole stylesheet on one, so this writes its
     # own.
@@ -444,6 +463,8 @@ def css_palette(roles: dict[str, str], _ansi: dict[str, str], where: str) -> str
     lines.append("")
     for name in CSS_NAMES:
         lines.append(f"@define-color {name} {roles[name]};")
+    for name, key in CSS_DERIVED:
+        lines.append(f"@define-color {name} {derived[key]};")
     return "\n".join(lines) + "\n"
 
 
@@ -462,28 +483,33 @@ def _argb(hex6: str, alpha: str = "ff") -> str:
     return "#" + alpha + hex6.lstrip("#")
 
 
-def qt6ct_colors(roles: dict[str, str], _ansi: dict[str, str]) -> str:
-    r = roles
+def qt6ct_colors(roles: dict[str, str], _ansi: dict[str, str],
+                 derived: dict) -> str:
+    r = {**roles, **derived}
+    # v2 (C5): Window on the tinted surface, Base stays the darker paper,
+    # buttons one step above the window (control), the selection is the
+    # accent container with its own text.
     active = {
-        "WindowText": r["fg0"], "Button": r["bg2"], "Light": r["fg2"],
-        "Midlight": r["bg2"], "Dark": r["bg0"], "Mid": r["bg0"],
+        "WindowText": r["fg0"], "Button": r["control"], "Light": r["fg2"],
+        "Midlight": r["s3"], "Dark": r["bg0"], "Mid": r["bg0"],
         "Text": r["fg0"], "BrightText": r["fg0"], "ButtonText": r["fg0"],
-        "Base": r["bg0"], "Window": r["bg1"], "Shadow": "#80000000",
-        "Highlight": r["gold"], "HighlightedText": r["bg0"],
+        "Base": r["bg0"], "Window": r["s1"], "Shadow": "#80000000",
+        "Highlight": r["accentContainer"],
+        "HighlightedText": r["onAccentContainer"],
         "Link": r["teal"], "LinkVisited": r["teal"],
-        "AlternateBase": r["bg2"], "NoRole": r["fg0"],
-        "ToolTipBase": r["bg0"], "ToolTipText": r["fg0"],
+        "AlternateBase": r["s1"], "NoRole": r["fg0"],
+        "ToolTipBase": r["s3"], "ToolTipText": r["fg0"],
         "PlaceholderText": r["fg2"],
     }
     inactive = dict(active, **{
         "WindowText": r["fg1"], "Text": r["fg1"], "ButtonText": r["fg1"],
-        "BrightText": r["fg1"], "Highlight": r["bg2"], "HighlightedText": r["fg0"],
+        "BrightText": r["fg1"], "Highlight": r["s3"], "HighlightedText": r["fg0"],
     })
     disabled = dict(active, **{
         "WindowText": r["fg2"], "Text": r["fg2"], "ButtonText": r["fg2"],
-        "BrightText": r["fg2"], "Button": r["bg1"], "Base": r["bg0"],
-        "Window": r["bg1"], "Highlight": r["bg2"], "HighlightedText": r["fg2"],
-        "Link": r["fg2"], "LinkVisited": r["fg2"], "AlternateBase": r["bg1"],
+        "BrightText": r["fg2"], "Button": r["s2"], "Base": r["bg0"],
+        "Window": r["s1"], "Highlight": r["s3"], "HighlightedText": r["fg2"],
+        "Link": r["fg2"], "LinkVisited": r["fg2"], "AlternateBase": r["s1"],
         "PlaceholderText": r["fg2"],
     })
 
@@ -1191,6 +1217,11 @@ def derive_v2(roles: dict[str, str], stats: dict[str, float]) -> dict:
     if l1 < 0.19:
         notes.append(f"surface L lowered to {l1:.2f} for the fg1 floor")
 
+    # control (C5, app copies only): GTK/Qt buttons and the like sit ON the
+    # window, which is now s1. bg2 is at the same lightness as s1..s3, so a
+    # button in bg2 vanished into the window; one visible step above s3.
+    control = hex_of_oklch(l3 + 0.05, chroma, hue)
+
     # §3.2 state containers, with their own floors and plan B.
     def container(role: str, tag: str) -> tuple[str, str]:
         L, C, H = oklch_of(roles[role])
@@ -1233,7 +1264,7 @@ def derive_v2(roles: dict[str, str], stats: dict[str, float]) -> dict:
         notes.append("neon container: even opaque misses a floor; pinned 0.96")
 
     return {
-        "s1": s1, "s2": s2, "s3": s3,
+        "s1": s1, "s2": s2, "s3": s3, "control": control,
         "accentContainer": accent_box, "onAccentContainer": accent_on,
         "neonContainer": neon_box, "onNeonContainer": neon_on,
         "hoverTint": hover,
@@ -1420,17 +1451,17 @@ def main(argv: list[str]) -> int:
     written = 0
 
     contents = {
-        "kitty/theme.conf": kitty_conf(roles, ansi),
+        "kitty/theme.conf": kitty_conf(roles, ansi, derived),
         "zsh/theme.zsh": zsh_theme(roles),
-        "fuzzel/colors.ini": fuzzel_conf(roles, ansi),
+        "fuzzel/colors.ini": fuzzel_conf(roles, ansi, derived),
         "yazi/theme.toml": yazi_conf(roles, ansi),
         "hypr/hyprlock-theme.conf": hyprlock_theme(roles, ansi),
         "mako/theme": mako_theme(roles, ansi),
-        "gtk-3.0/palette.css": css_palette(roles, ansi, "config/gtk-3.0"),
-        "gtk-4.0/palette.css": css_palette(roles, ansi, "config/gtk-4.0"),
+        "gtk-3.0/palette.css": css_palette(roles, ansi, "config/gtk-3.0", derived),
+        "gtk-4.0/palette.css": css_palette(roles, ansi, "config/gtk-4.0", derived),
         "gtk-3.0/settings.ini": gtk_settings(roles, 3),
         "gtk-4.0/settings.ini": gtk_settings(roles, 4),
-        "qt6ct/colors/theme.conf": qt6ct_colors(roles, ansi),
+        "qt6ct/colors/theme.conf": qt6ct_colors(roles, ansi, derived),
         "qt6ct/qt6ct.conf": qt6ct_conf(roles),
         "icon-theme": icon_theme(roles) + "\n",
         "greeter/regreet.css": regreet_css(roles, ansi),

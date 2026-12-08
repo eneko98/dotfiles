@@ -15,15 +15,15 @@
 /* Windows and headerbars: the raised surface. */
 window,
 .background {
-	background-color: @bg1;
+	background-color: @s1;
 	color: @fg0;
 }
 
 headerbar,
 .titlebar {
-	background-color: @bg1;
+	background-color: @s1;
 	color: @fg0;
-	border-bottom: 1px solid @bg2;
+	border-bottom: 1px solid alpha(@fg0, 0.07);
 	box-shadow: none;
 }
 
@@ -49,8 +49,8 @@ treeview.view:selected,
 list row:selected,
 flowboxchild:selected,
 .view:selected {
-	background-color: @gold;
-	color: @bg0;
+	background-color: @accent_container;
+	color: @on_accent_container;
 }
 
 treeview.view:disabled,
@@ -63,7 +63,7 @@ entry,
 spinbutton {
 	background-color: @bg0;
 	color: @fg0;
-	border: 1px solid @bg2;
+	border: 1px solid alpha(@fg0, 0.07);
 }
 
 entry:focus,
@@ -78,25 +78,25 @@ spinbutton:disabled {
 
 /* Buttons. shade() is GTK's own function, not CSS-standard. */
 button {
-	background-color: @bg2;
+	background-color: @control;
 	color: @fg0;
-	border: 1px solid @bg2;
+	border: 1px solid alpha(@fg0, 0.07);
 }
 
 button:hover {
-	background-color: shade(@bg2, 1.4);
+	background-color: shade(@control, 1.25);
 }
 
 button:active,
 button:checked {
-	background-color: @gold;
-	color: @bg0;
+	background-color: @accent_container;
+	color: @on_accent_container;
 }
 
 button:disabled {
-	background-color: @bg1;
+	background-color: @s2;
 	color: @fg2;
-	border-color: @bg1;
+	border-color: transparent;
 }
 
 button.suggested-action {
@@ -115,7 +115,7 @@ button.flat {
 }
 
 button.flat:hover {
-	background-color: @bg2;
+	background-color: alpha(@fg0, 0.06);
 }
 
 /* Menus and popovers. */
@@ -123,21 +123,21 @@ menu,
 .menu,
 popover,
 .context-menu {
-	background-color: @bg1;
+	background-color: @s3;
 	color: @fg0;
-	border: 1px solid @bg2;
+	border: 1px solid alpha(@fg0, 0.07);
 }
 
 menuitem:hover,
 modelbutton:hover {
-	background-color: @gold;
-	color: @bg0;
+	background-color: @accent_container;
+	color: @on_accent_container;
 }
 
 /* Notebook tabs: the selected one is the accent, like the active border. */
 notebook > header {
-	background-color: @bg1;
-	border-color: @bg2;
+	background-color: @s1;
+	border-color: alpha(@fg0, 0.07);
 }
 
 notebook > header > tabs > tab {
@@ -154,11 +154,11 @@ notebook > header > tabs > tab:checked {
 
 /* Scrollbars. */
 scrollbar {
-	background-color: @bg1;
+	background-color: @s1;
 }
 
 scrollbar slider {
-	background-color: @bg2;
+	background-color: @control;
 }
 
 scrollbar slider:hover {
@@ -176,16 +176,16 @@ scrollbar slider:active {
 
 /* Separators and frames. */
 separator {
-	background-color: @bg2;
+	background-color: alpha(@fg0, 0.07);
 }
 
 frame > border {
-	border-color: @bg2;
+	border-color: alpha(@fg0, 0.07);
 }
 
 /* Progress: the accent, on a surface. */
 progressbar trough {
-	background-color: @bg2;
+	background-color: @control;
 }
 
 progressbar progress {
@@ -194,7 +194,7 @@ progressbar progress {
 
 /* Switches, scales and their sliders. */
 switch {
-	background-color: @bg2;
+	background-color: @control;
 }
 
 switch:checked {
@@ -206,11 +206,12 @@ switch slider {
 }
 
 scale trough {
-	background-color: @bg2;
+	background-color: @control;
 }
 
 scale highlight {
 	background-color: @gold;
+	border-color: @gold;
 }
 
 scale slider {
@@ -233,7 +234,7 @@ radio:checked {
 /* Tooltips. */
 tooltip,
 tooltip.background {
-	background-color: @bg0;
+	background-color: @s3;
 	color: @fg0;
 	border: 1px solid @fg2;
 }

@@ -16,16 +16,16 @@ window,
 box,
 stack,
 scrolledwindow {
-	background-color: @bg1;
+	background-color: @s1;
 	color: @fg0;
 }
 
 headerbar,
 .toolbar {
-	background-color: @bg1;
+	background-color: @s1;
 	color: @fg0;
 	box-shadow: none;
-	border-bottom: 1px solid @bg2;
+	border-bottom: 1px solid alpha(@fg0, 0.07);
 }
 
 /* Views and lists: the darker "paper". */
@@ -41,8 +41,8 @@ iconview {
 row:selected,
 listview > row:selected,
 .view:selected {
-	background-color: @gold;
-	color: @bg0;
+	background-color: @accent_container;
+	color: @on_accent_container;
 }
 
 /* Entries. */
@@ -50,7 +50,7 @@ entry,
 spinbutton {
 	background-color: @bg0;
 	color: @fg0;
-	border: 1px solid @bg2;
+	border: 1px solid alpha(@fg0, 0.07);
 }
 
 entry:focus,
@@ -60,19 +60,19 @@ spinbutton:focus {
 
 /* Buttons. */
 button {
-	background-color: @bg2;
+	background-color: @control;
 	color: @fg0;
-	border: 1px solid @bg2;
+	border: 1px solid alpha(@fg0, 0.07);
 }
 
 button:hover {
-	background-color: shade(@bg2, 1.4);
+	background-color: shade(@control, 1.25);
 }
 
 button:active,
 button:checked {
-	background-color: @gold;
-	color: @bg0;
+	background-color: @accent_container;
+	color: @on_accent_container;
 }
 
 button.flat {
@@ -81,7 +81,7 @@ button.flat {
 }
 
 button.flat:hover {
-	background-color: @bg2;
+	background-color: alpha(@fg0, 0.06);
 }
 
 button.suggested-action {
@@ -97,17 +97,18 @@ button.destructive-action {
 /* Popovers and menus. */
 popover > contents,
 menu {
-	background-color: @bg1;
+	background-color: @s3;
 	color: @fg0;
 }
 
 modelbutton:hover {
-	background-color: shade(@bg2, 1.4);
+	background-color: @accent_container;
+	color: @on_accent_container;
 }
 
 /* Notebook tabs. */
 notebook > header {
-	background-color: @bg1;
+	background-color: @s1;
 }
 
 notebook > header > tabs > tab {
@@ -122,7 +123,7 @@ notebook > header > tabs > tab:checked {
 
 /* Scrollbars. */
 scrollbar slider {
-	background-color: @bg2;
+	background-color: @control;
 }
 
 scrollbar slider:hover {
@@ -139,12 +140,12 @@ scrollbar slider:active {
 }
 
 separator {
-	background-color: @bg2;
+	background-color: alpha(@fg0, 0.07);
 }
 
 /* Progress. */
 progressbar trough {
-	background-color: @bg2;
+	background-color: @control;
 }
 
 progressbar progress {
@@ -153,7 +154,7 @@ progressbar progress {
 
 /* Switches, scales, checks. */
 switch {
-	background-color: @bg2;
+	background-color: @control;
 }
 
 switch:checked {
@@ -165,13 +166,15 @@ switch slider {
 }
 
 scale trough {
-	background-color: @bg2;
+	background-color: @control;
 }
 
 /* The filled part of a scale is `highlight` nested in the trough; a bare
  * `scale highlight` selector does not match and the fill stays Adwaita blue. */
 trough > highlight {
 	background-color: @gold;
+	/* Adwaita draws a 1px blue edge around the fill (measured at #12498b) */
+	border-color: @gold;
 }
 
 scale slider {
@@ -196,7 +199,7 @@ radio:checked {
 }
 
 tooltip {
-	background-color: @bg0;
+	background-color: @s3;
 	color: @fg0;
 	border: 1px solid @fg2;
 }
